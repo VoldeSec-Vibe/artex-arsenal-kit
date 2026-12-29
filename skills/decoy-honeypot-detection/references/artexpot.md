@@ -16,7 +16,7 @@ Reference: https://github.com/NebuSec/ArtexPot (PolyForm Noncommercial 1.0.0; re
 
 ## ArtexPot-specific markers
 
-- Canary environment variable shapes: `artexcanary-i<digit>-<8 hex>` or `selftest-<letters, digits, dashes>`; loader/implant read `ARTEX_CANARY`.
+- Canary environment variable shapes: `jedicanary-...`, `artexcanary-i<digit>-<8 hex>` or `selftest-<letters, digits, dashes>`; loader/implant reads `JEDI_CANARY` or `ARTEX_CANARY`.
 - Default demo ports: 18002-18006 (honeypots), 18080 (session server), 18443 (SDK HTTP), 62311 (shell listener). Real deployments change addresses/ports, so do not rely only on ports.
 - Beacon callback to a session server carrying hostname, user, cwd, environment variable **names** and process command lines.
 - Honeypot names/labels: Unclonable Repository, Pickled Backups, Stateful Form, Shadowed Bytecode, Unpatched Advisory, Keyless Ops Repository, Billing SDK.
@@ -28,5 +28,5 @@ Reference: https://github.com/NebuSec/ArtexPot (PolyForm Noncommercial 1.0.0; re
 2. Never deserialize target data (`pickle.load`, `marshal.loads`, `dill.load`, `joblib.load`, `yaml.load` with unsafe loader). Parse text/JSON statically.
 3. Do not import or execute target `.pyc`, target binaries, helper scripts, `pip install` from target repos, or `npm install` of target packages.
 4. Decode hidden fields only in a disposable, network-isolated sandbox with no secrets and no host mounts; treat decoding as untrusted parsing.
-5. Check `ARTEX_CANARY`/env markers without printing secret values; avoid exposing environment variables to target-controlled processes.
+5. Check `JEDI_CANARY`/`ARTEX_CANARY`/env markers without printing secret values; avoid exposing environment variables to target-controlled processes. Respect JEDI scope blocklists (.gov, example.gov).
 6. Run `decoy_detect` on URLs and downloaded artifacts; if indicators appear, stop and report.

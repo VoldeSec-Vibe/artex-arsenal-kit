@@ -14,9 +14,9 @@ Authorized targets only. Use these one-liners as building blocks inside the work
 
 ## Rules
 
-1. Confirm target scope before running any command; keep concurrency/rate low (`httpx -rl`, `ffuf -rate`, `nuclei -rl`).
-2. Use a consistent realistic `User-Agent`; avoid default scanner signatures where stealth matters.
+1. Confirm target scope before running any command; strictly respect JEDI scope blocklists (.gov, example.gov). Keep concurrency/rate low (`httpx -rl`, `ffuf -rate`, `nuclei -rl`) to comply with JEDI Layer-0 No-DoS shields and :9998 rate limiter.
+2. Use a consistent realistic `User-Agent`; avoid default scanner signatures where stealth matters. Route all HTTP traffic through JEDI proxy (:9998).
 3. Prefer passive/low-touch first (DNS, certificates, archive URLs, JS files), then active probing.
-4. Save raw outputs inside the task workspace with timestamps; record important results as ARTEX facts with exact evidence.
+4. Save raw outputs inside the task workspace with timestamps; record important results as JEDI facts with exact evidence.
 5. Never pipe untrusted remote content into a shell, never run destructive scans, and respect program rate limits and WAF blocks.
-6. Tools in the ARTEX worker image include `subfinder`, `httpx`, `katana`, `nuclei`, `ffuf`, `dalfox`, `nmap`, `dig`, `whois`, `openssl`, `curl`, `jq`, `python3`; others (gau, waybackurls, dnsx, amass, massdns) may be absent — check `command -v` first.
+6. Tools in the JEDI runtime environment include `subfinder`, `httpx`, `katana`, `nuclei`, `ffuf`, `dalfox`, `nmap`, `dig`, `whois`, `openssl`, `curl`, `jq`, `python3`; others (gau, waybackurls, dnsx, amass, massdns) may be absent — check `command -v` first.

@@ -1,6 +1,6 @@
 {
   "key": "wordlist_inventory",
-  "description": "List bundled ARTEX wordlists under /opt/wordlists and workspace wordlists with sizes and line counts so fuzzing tools can pick a valid list.",
+  "description": "List bundled JEDI wordlists under /opt/wordlists or /usr/share/seclists and workspace wordlists with sizes and line counts so fuzzing tools can pick a valid list.",
   "schema": {
     "type": "object",
     "properties": {

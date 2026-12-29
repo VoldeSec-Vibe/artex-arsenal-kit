@@ -18,4 +18,4 @@ Authorized container/image targets only.
 2. Run static scans (vulnerabilities, secrets, misconfigurations, SBOM) inside the authorized worker.
 3. Verify suspected secrets or vulnerable packages against the actual running image and confirm reachability before reporting.
 4. For escape assessment, work in a dedicated lab; demonstrate capability without affecting the host or other tenants.
-5. Record commands, outputs and artifacts with ARTEX evidence gates.
+5. Record commands, outputs and artifacts with JEDI evidence gates. Respect JEDI scope blocklists (.gov, example.gov) and Layer-0 safety shields.

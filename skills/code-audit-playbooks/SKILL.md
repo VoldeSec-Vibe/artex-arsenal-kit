@@ -5,7 +5,7 @@ description: "Invoke this skill for authorized white-box source code audits: sou
 
 # Code audit playbooks
 
-Authorized source review only. Use with ARTEX's built-in `codeaudit` and `third-party-code-review` skills.
+Authorized source review only. Use alongside JEDI's code audit and review workflows.
 
 ## References
 
@@ -18,4 +18,4 @@ Authorized source review only. Use with ARTEX's built-in `codeaudit` and `third-
 2. Trace forward from source to dangerous sink with concrete file/line references and data-flow proof.
 3. Grep the reference library for the sink or framework class when you need a checklist or payload shape.
 4. Verify each candidate with a minimal PoC or deterministic reasoning that rules out sanitizers and framework defaults; drop speculative findings.
-5. Report root cause, reachable path, impact, reproduction and remediation through ARTEX's finding workflow with quoted evidence.
+5. Report root cause, reachable path, impact, reproduction and remediation through JEDI's finding workflow with quoted evidence.

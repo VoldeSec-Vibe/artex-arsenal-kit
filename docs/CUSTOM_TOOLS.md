@@ -1,6 +1,6 @@
-# Custom tools
+# Custom Tools
 
-The kit ships 29 custom tools in `custom-tools/<key>.json`. Each file matches the ARTEX `POST /api/tools/custom` request shape:
+The kit ships 29 custom tools in `custom-tools/<key>.json`. Each file defines a standalone tactical tool specification:
 
 ```json
 {
@@ -24,36 +24,33 @@ The kit ships 29 custom tools in `custom-tools/<key>.json`. Each file matches th
 }
 ```
 
-## Supported kinds
+## Supported Kinds
 
-- `script` — Python 3 code run by the worker's interpreter with the parameters JSON on stdin and scalar parameters mirrored as `TOOL_<NAME>` environment variables. This is what the kit uses: it gives safe argument lists, defaults and realistic User-Agent headers without shell interpolation.
-- `command` — shell command template rendered with `{param}` placeholders and shell-quoted by ARTEX.
-- `http` — native HTTP request; requires a schema with properties; tools with stored headers/body must use a fixed origin.
-- `shell` — environment declaration only (no callable tool).
+- `script` — Python 3 code run by the interpreter with parameters JSON on stdin and scalar parameters mirrored as `TOOL_<NAME>` environment variables. This provides safe argument lists, defaults, and realistic User-Agent headers without shell interpolation.
+- `command` — command template rendered with `{param}` placeholders and properly quoted.
+- `http` — native HTTP request with property schema and fixed origin.
 
-## Sync with ARTEX
+## Sync with JEDI
 
 ```bash
-export ARTEX_URL=http://127.0.0.1:8787
-export ARTEX_TOKEN='<operator-jwt>'
+export JEDI_URL=http://127.0.0.1:9997
+export JEDI_TOKEN='<operator-token>'
 python3 scripts/artex_kit.py sync-tools
 ```
 
-The sync is idempotent: `POST /api/tools/custom` creates a tool, `409` triggers `PUT /api/tools/custom/{key}` to update it.
+The sync is idempotent: tools are registered and updated safely.
 
-Without an API token you can still import a tool manually in **System → Tools → Custom** by pasting the JSON fields.
-
-## Design rules for new tools
+## Design Rules for Tools
 
 1. Key must match `^[a-z][a-z0-9_]*$` and be unique.
 2. Always define a JSON Schema with `properties` and `required` for mandatory inputs.
 3. Use a Python script wrapper with `subprocess.run([...])` and a list of arguments (never `shell=True`).
 4. Validate parameters before running: reject values starting with `-` for host/domain arguments, validate port/rate/level ranges, restrict wordlists to `/opt/wordlists/` or `/workspace/`.
 5. Keep output bounded (truncate large output) and return clear `ERROR:` messages.
-6. Use `deferred: true` for tools that are not needed on every turn; agents discover them with `SearchExtraTools` and call them with `ExecuteExtraTool`.
-7. Tools run inside the worker sandbox and go through ARTEX target-gate, stateful guard and egress policy. Do not add logic that bypasses those controls.
+6. Use `deferred: true` for tools that are not needed on every turn.
+7. Tools execute subject to JEDI Layer-0 Immutable Shields (no proxy bypasses, no metadata SSRF `169.254.169.254`/`100.100.100.200`, no DoS floods) and Scope Blocklists (`.gov`, `example.gov`).
 
-## Bundled tool reference
+## Bundled Tool Reference
 
 | Tool | Inputs (main) | Notes |
 | --- | --- | --- |
@@ -75,8 +72,8 @@ Without an API token you can still import a tool manually in **System → Tools 
 | `hash_identify` | `hash` | Heuristic format candidates with ambiguity notes |
 | `robots_sitemap` | `base_url` | Fetches `/robots.txt` and `/sitemap.xml` |
 | `wordlist_inventory` | none | Lists `/opt/wordlists` and `/workspace/wordlists` with line counts |
-| `tech_fingerprint` | `url`, `insecure=false` | Server/framework/CMS/CDN/version fingerprints, CPE candidates and CVE search queries |
-| `cve_lookup` | `keyword`/`cve`/`cpe`/`data_file` | NVD 2.0 CVE lookup with CVSS/description/references (egress allowlist needed) |
+| `tech_fingerprint` | `url`, `insecure=false` | Server/framework/CMS/CDN/version fingerprints, CPE candidates, and CVE search queries |
+| `cve_lookup` | `keyword`/`cve`/`cpe`/`data_file` | NVD 2.0 CVE lookup with CVSS/description/references |
 | `subdomain_takeover_check` | `domain` | CNAME chain + provider error-page takeover detection |
 | `dns_axfr_check` | `domain`, `nameserver` | NS discovery and AXFR misconfiguration check |
 | `jwt_crack` | `token`, `wordlist` | HS256/384/512 secret check against built-in list or wordlist |
@@ -85,11 +82,11 @@ Without an API token you can still import a tool manually in **System → Tools 
 | `open_redirect_check` | `url`, `param` | Redirect payload probe without following redirects |
 | `secret_scan` | `path`, `max_files`, `max_bytes` | Masked secret-pattern scan of authorized workspace files |
 | `s3_bucket_check` | `bucket`, `region` | S3 listing/website exposure and NoSuchBucket check |
-| `decoy_detect` | `url` and/or `path` | ArtexPot/honeypot/decoy OPSEC inspection without executing artifacts |
+| `decoy_detect` | `url` and/or `path` | Honeypot/decoy OPSEC inspection without executing artifacts |
 
-## Security notes
+## Security Notes
 
 - `graphql_introspect` sends an optional `authorization` parameter only to the supplied URL and refuses redirects, so tokens do not follow a cross-origin redirect.
-- `http_probe` and `cors_check` refuse redirects only when configured (`follow_redirects=false`); prefer this when sending credentials/cookies.
+- `http_probe` and `cors_check` refuse redirects when configured (`follow_redirects=false`); prefer this when sending credentials/cookies.
 - None of the tools store secrets in their exec specs.
-- Tools are for authorized targets only; the worker sandbox, target gate and egress proxy remain enforced.
+- Tools are for authorized targets only; JEDI Layer-0 shields, PolicyGate, and `:9998` MITM egress proxy remain enforced.

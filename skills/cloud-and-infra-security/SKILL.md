@@ -5,7 +5,7 @@ description: "Invoke this skill for authorized cloud, Linux, Windows and enterpr
 
 # Cloud and infrastructure security
 
-Authorized targets only. Follow the engagement scope and ARTEX gates; cloud control-plane actions and state changes require explicit authorization and a cleanup ledger.
+Authorized targets only. Follow the engagement scope, JEDI PolicyGate and Layer-0 immutable shields (including SSRF blocks on cloud metadata endpoints 169.254.169.254, 100.100.100.200); cloud control-plane actions and state changes require explicit authorization and a cleanup ledger. Always respect JEDI scope blocklists (.gov, example.gov).
 
 ## References
 
@@ -19,4 +19,4 @@ Authorized targets only. Follow the engagement scope and ARTEX gates; cloud cont
 3. Treat cloud metadata (169.254.169.254, fd00:ec2::254, Alibaba/Azure endpoints) and internal services as high-value targets only inside authorized scope.
 4. For Linux/Windows hosts, enumerate services, permissions, scheduled jobs, credentials and patch level; validate escalation paths with a confirming action rather than a banner.
 5. Record every state change, secret exposure and cleanup action; mask secrets in report bodies and never exfiltrate real user data.
-6. Use ARTEX `record_fact`/`report_finding` with verbatim evidence and bind captured traffic where applicable.
+6. Record JEDI facts and findings with verbatim evidence and bind captured traffic where applicable.

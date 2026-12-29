@@ -14,10 +14,13 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MANIFEST_PATH = ROOT / "manifest.json"
-STATE_NAME = ".artex-arsenal-kit.json"
+STATE_NAME = ".jedi-arsenal-kit.json"
+LEGACY_STATE_NAME = ".artex-arsenal-kit.json"
 PROFILES = ["balanced", "stealth", "lab", "opsec"]
-ENV_START = "# >>> artex-arsenal-kit >>>"
-ENV_END = "# <<< artex-arsenal-kit <<<"
+ENV_START = "# >>> jedi-arsenal-kit >>>"
+ENV_END = "# <<< jedi-arsenal-kit <<<"
+LEGACY_ENV_START = "# >>> artex-arsenal-kit >>>"
+LEGACY_ENV_END = "# <<< artex-arsenal-kit <<<"
 FORBIDDEN_TERMS = (r"(?i)\bunico\b", r"(?i)@unico\.io", r"(?i)acesso-io", r"(?i)security-offsec")
 PLACEHOLDER_SECRETS = ("AKIAIOSFODNN7EXAMPLE", "sk_test_", "your-api-key-here")
 SECRET_PATTERNS = (
@@ -202,19 +205,26 @@ def validate_repo():
 
 def looks_like_artex(path):
     path = pathlib.Path(path)
-    return (path / "cmd" / "artex" / "main.go").is_file() and (path / "skills").is_dir() and (path / "go.mod").is_file()
+    if not (path / "skills").is_dir() or not (path / "go.mod").is_file():
+        return False
+    return (path / "cmd" / "jedid" / "main.go").is_file() or (path / "cmd" / "artex" / "main.go").is_file()
 
 
 def find_artex(explicit=None):
     candidates = []
     if explicit:
         candidates.append(pathlib.Path(explicit))
-    if os.environ.get("ARTEX_DIR"):
-        candidates.append(pathlib.Path(os.environ["ARTEX_DIR"]))
+    for ev in ("JEDI_DIR", "ARTEX_DIR"):
+        if os.environ.get(ev):
+            candidates.append(pathlib.Path(os.environ[ev]))
     cwd = pathlib.Path.cwd().resolve()
     candidates.append(cwd)
     candidates.extend(list(cwd.parents))
-    candidates.extend([cwd / "ARTEX", cwd.parent / "ARTEX", pathlib.Path("/opt/ARTEX"), pathlib.Path.home() / "ARTEX"])
+    candidates.extend([
+        cwd / "JEDI", cwd.parent / "JEDI", pathlib.Path("/opt/JEDI"), pathlib.Path.home() / "JEDI",
+        cwd / "JEDI-main", cwd.parent / "JEDI-main", pathlib.Path.home() / "JEDI-main",
+        cwd / "ARTEX", cwd.parent / "ARTEX", pathlib.Path("/opt/ARTEX"), pathlib.Path.home() / "ARTEX"
+    ])
     seen = set()
     for c in candidates:
         try:
@@ -231,6 +241,8 @@ def find_artex(explicit=None):
 
 def load_state(artex):
     p = pathlib.Path(artex) / STATE_NAME
+    if not p.is_file():
+        p = pathlib.Path(artex) / LEGACY_STATE_NAME
     if p.is_file():
         try:
             return json.loads(read_text(p))
@@ -262,10 +274,10 @@ def strip_managed_block(text):
     out = []
     skipping = False
     for line in lines:
-        if line.strip() == ENV_START:
+        if line.strip() in (ENV_START, LEGACY_ENV_START):
             skipping = True
             continue
-        if line.strip() == ENV_END:
+        if line.strip() in (ENV_END, LEGACY_ENV_END):
             skipping = False
             continue
         if not skipping:
@@ -424,12 +436,12 @@ def api_request(base_url, token, method, path, payload=None, timeout=45):
 
 
 def require_api(args):
-    url = args.api_url or os.environ.get("ARTEX_URL") or "http://127.0.0.1:8787"
-    token = args.token or os.environ.get("ARTEX_TOKEN") or ""
+    url = getattr(args, "api_url", None) or os.environ.get("JEDI_URL") or os.environ.get("ARTEX_URL") or "http://127.0.0.1:9997"
+    token = getattr(args, "token", None) or os.environ.get("JEDI_TOKEN") or os.environ.get("ARTEX_TOKEN") or ""
     if not token and getattr(args, "token_file", None):
         token = read_text(args.token_file).strip()
     if not token:
-        raise SystemExit("API token required: pass --token / --token-file or set ARTEX_TOKEN (operator JWT)")
+        raise SystemExit("API token required: pass --token / --token-file or set JEDI_TOKEN / ARTEX_TOKEN")
     return url, token
 
 
@@ -459,8 +471,10 @@ def sync_tools(args):
 
 
 def sync_mcp(args):
-    url, token = require_api(args)
     presets = json.loads(read_text(ROOT / "mcps" / "presets.json"))
+    if not presets:
+        return {"created": [], "updated": [], "skipped": [], "failed": []}
+    url, token = require_api(args)
     code, body = api_request(url, token, "GET", "/api/mcp")
     if code != 200:
         raise SystemExit("failed to list MCP servers: HTTP %s %s" % (code, body))
@@ -563,25 +577,29 @@ def audit_artex(artex):
     if not env_path.is_file():
         findings.append(("warn", ".env not found"))
     checks = [
-        ("ARTEX_SANDBOX", lambda v: v == "required", "ARTEX_SANDBOX should be required"),
-        ("ARTEX_UNTRUSTED_BOUNDARY", lambda v: v.lower() not in ("0", "false", "off", "no"), "ARTEX_UNTRUSTED_BOUNDARY should stay enabled"),
-        ("ARTEX_NOISE_PROFILE", lambda v: v.lower() in ("quiet", "balanced", "aggressive"), "ARTEX_NOISE_PROFILE should be quiet or balanced"),
-        ("ARTEX_TARGET_USER_AGENT", lambda v: bool(v), "ARTEX_TARGET_USER_AGENT should be set for consistent client identity"),
-        ("ARTEX_UPDATE_CHECK", lambda v: v in ("0", "false", "off", "no"), "ARTEX_UPDATE_CHECK should be 0 to avoid outbound update-check traffic"),
-        ("ARTEX_SHARED_BROWSER", lambda v: v.lower() not in ("true", "1", "yes"), "ARTEX_SHARED_BROWSER is enabled (live browser integration)"),
-        ("ARTEX_LANDLOCK", lambda v: v.lower() in ("enforce", "required"), "ARTEX_LANDLOCK should be enforce or required"),
-        ("ARTEX_SANDBOX_INTERACTIVE_SHELL", lambda v: v.lower() in ("", "0", "false", "off", "no"), "ARTEX_SANDBOX_INTERACTIVE_SHELL should stay off for OPSEC"),
-        ("ARTEX_WORKER_EXTRA_BINDS", lambda v: not v, "ARTEX_WORKER_EXTRA_BINDS is non-empty (review extra bind mounts)"),
+        (("JEDI_SANDBOX", "ARTEX_SANDBOX"), lambda v: v == "required", "SANDBOX should be required"),
+        (("JEDI_UNTRUSTED_BOUNDARY", "ARTEX_UNTRUSTED_BOUNDARY"), lambda v: v.lower() not in ("0", "false", "off", "no"), "UNTRUSTED_BOUNDARY should stay enabled"),
+        (("JEDI_NOISE_PROFILE", "ARTEX_NOISE_PROFILE"), lambda v: v.lower() in ("quiet", "balanced", "aggressive"), "NOISE_PROFILE should be quiet or balanced"),
+        (("JEDI_TARGET_USER_AGENT", "ARTEX_TARGET_USER_AGENT"), lambda v: bool(v), "TARGET_USER_AGENT should be set for consistent client identity"),
+        (("JEDI_UPDATE_CHECK", "ARTEX_UPDATE_CHECK"), lambda v: v in ("0", "false", "off", "no"), "UPDATE_CHECK should be 0 to avoid outbound update-check traffic"),
+        (("JEDI_SHARED_BROWSER", "ARTEX_SHARED_BROWSER"), lambda v: v.lower() not in ("true", "1", "yes"), "SHARED_BROWSER is enabled (live browser integration)"),
+        (("JEDI_LANDLOCK", "ARTEX_LANDLOCK"), lambda v: v.lower() in ("enforce", "required"), "LANDLOCK should be enforce or required"),
+        (("JEDI_SANDBOX_INTERACTIVE_SHELL", "ARTEX_SANDBOX_INTERACTIVE_SHELL"), lambda v: v.lower() in ("", "0", "false", "off", "no"), "SANDBOX_INTERACTIVE_SHELL should stay off for OPSEC"),
+        (("JEDI_WORKER_EXTRA_BINDS", "ARTEX_WORKER_EXTRA_BINDS"), lambda v: not v, "WORKER_EXTRA_BINDS is non-empty (review extra bind mounts)"),
     ]
-    for key, pred, msg in checks:
-        val = env.get(key, "")
+    for keys, pred, msg in checks:
+        val = ""
+        for k in keys:
+            if k in env:
+                val = env[k]
+                break
         if not pred(val):
-            findings.append(("warn", "%s: %s" % (key, msg)))
+            findings.append(("warn", "%s: %s" % (keys[0], msg)))
     cfg = artex / "config.json"
     if cfg.is_file():
         text = read_text(cfg)
         if "task_user_agents" in text or "assessment_identification" in text:
-            findings.append(("warn", "config.json configures task_user_agents/assessment labels (ARTEX-Assessment fingerprint on the wire)"))
+            findings.append(("warn", "config.json configures task_user_agents/assessment labels (assessment fingerprint on the wire)"))
     for p in iter_text_files(artex / "skills"):
         text = read_text(p)
         for term in FORBIDDEN_TERMS:
@@ -612,9 +630,9 @@ def cmd_doctor(args):
     rc = cmd_validate(args)
     artex = find_artex(args.artex_dir)
     if not artex:
-        fail("ARTEX checkout not found (pass --artex-dir or set ARTEX_DIR)")
+        fail("JEDI/ARTEX checkout not found (pass --jedi-dir or set JEDI_DIR)")
         return 1
-    ok("ARTEX directory: %s" % artex)
+    ok("Platform directory: %s" % artex)
     if (artex / "skills").is_dir():
         ok("skills directory present: %s" % (artex / "skills"))
     else:
@@ -625,16 +643,16 @@ def cmd_doctor(args):
         ok(".env present")
     else:
         warn(".env not found")
-    url = args.api_url or os.environ.get("ARTEX_URL") or "http://127.0.0.1:8787"
+    url = args.api_url or os.environ.get("JEDI_URL") or os.environ.get("ARTEX_URL") or "http://127.0.0.1:9997"
     try:
         code, body = api_request(url, None, "GET", "/api/health", timeout=5)
         if code == 200:
-            ok("ARTEX API reachable at %s" % url)
+            ok("API reachable at %s" % url)
         else:
-            warn("ARTEX API health returned HTTP %s" % code)
+            warn("API health returned HTTP %s" % code)
     except Exception as ex:
-        warn("ARTEX API not reachable at %s: %s" % (url, ex))
-    token = args.token or os.environ.get("ARTEX_TOKEN") or ""
+        warn("API not reachable at %s: %s" % (url, ex))
+    token = args.token or os.environ.get("JEDI_TOKEN") or os.environ.get("ARTEX_TOKEN") or ""
     if not token and getattr(args, "token_file", None):
         token = read_text(args.token_file).strip()
     if token:
@@ -665,9 +683,9 @@ def cmd_status(args):
         len(manifest.get("mcps", [])), len(manifest.get("intercept_rules", [])),
         len(manifest.get("env_profiles", []))))
     if not artex:
-        warn("ARTEX checkout not found")
+        warn("Platform checkout not found")
         return 1
-    print("ARTEX dir: %s" % artex)
+    print("Platform dir: %s" % artex)
     state = load_state(artex)
     installed = state.get("installed_skills", [])
     present = [s for s in installed if (artex / "skills" / s / "SKILL.md").is_file()]
@@ -682,7 +700,7 @@ def cmd_status(args):
 def cmd_audit(args):
     artex = find_artex(args.artex_dir)
     if not artex:
-        fail("ARTEX checkout not found (pass --artex-dir or set ARTEX_DIR)")
+        fail("Platform checkout not found (pass --jedi-dir or set JEDI_DIR)")
         return 1
     findings, state, env = audit_artex(artex)
     if not findings:
@@ -695,7 +713,7 @@ def cmd_audit(args):
 def cmd_apply_env(args):
     artex = find_artex(args.artex_dir)
     if not artex:
-        fail("ARTEX checkout not found (pass --artex-dir or set ARTEX_DIR)")
+        fail("Platform checkout not found (pass --jedi-dir or set JEDI_DIR)")
         return 1
     res = apply_env_profile(artex, args.profile, force=args.force, dry_run=args.dry_run)
     if args.dry_run:
@@ -738,7 +756,7 @@ def strip_fingerprints(artex, dry_run=False):
 def cmd_strip_fingerprints(args):
     artex = find_artex(args.artex_dir)
     if not artex:
-        fail("ARTEX checkout not found (pass --artex-dir or set ARTEX_DIR)")
+        fail("Platform checkout not found (pass --jedi-dir or set JEDI_DIR)")
         return 1
     res = strip_fingerprints(artex, dry_run=args.dry_run)
     if args.dry_run:
@@ -753,7 +771,7 @@ def cmd_strip_fingerprints(args):
         (fail if level == "error" else warn)(msg)
     if not findings:
         ok("audit clean: no fingerprint or hardening findings")
-    info("restart or recreate the ARTEX panel container so .env and config changes take effect")
+    info("restart JEDI so .env and config changes take effect")
     return 1 if any(level == "error" for level, _ in findings) else 0
 
 
@@ -767,9 +785,9 @@ def cmd_install(args):
         return 1
     artex = find_artex(args.artex_dir)
     if not artex:
-        fail("ARTEX checkout not found; pass --artex-dir /path/to/ARTEX or set ARTEX_DIR")
+        fail("Platform checkout not found; pass --jedi-dir /path/to/JEDI or set JEDI_DIR")
         return 1
-    ok("target ARTEX: %s" % artex)
+    ok("target platform: %s" % artex)
     state = load_state(artex)
     if not args.no_env:
         res = apply_env_profile(artex, args.profile, force=args.force_env, dry_run=args.dry_run)
@@ -781,14 +799,14 @@ def cmd_install(args):
         info("skills: %d installed, %d replaced, %d skipped" % (len(res["installed"]), len(res["replaced"]), len(res["skipped"])))
         for s in res["skipped"]:
             warn("skipped " + s)
-    token = args.token or os.environ.get("ARTEX_TOKEN") or ""
+    token = args.token or os.environ.get("JEDI_TOKEN") or os.environ.get("ARTEX_TOKEN") or ""
     if not token and args.token_file:
         token = read_text(args.token_file).strip()
-    url = args.api_url or os.environ.get("ARTEX_URL") or "http://127.0.0.1:8787"
+    url = args.api_url or os.environ.get("JEDI_URL") or os.environ.get("ARTEX_URL") or "http://127.0.0.1:9997"
     api_ready = bool(token) and not args.dry_run
     if not api_ready:
         if not args.no_tools or not args.no_rules or not args.no_mcp or not args.no_visibility:
-            warn("API token not provided: skipping custom tools, MCP presets, intercept rules and skill visibility (run again with --token or set ARTEX_TOKEN)")
+            warn("API token not provided: skipping custom tools, rules and skill visibility (run again with --token or set JEDI_TOKEN)")
     else:
         args.artex_dir = str(artex)
         if not args.no_tools:
@@ -815,7 +833,7 @@ def cmd_install(args):
         state["installed_skills"] = sorted(set(state.get("installed_skills", [])) | set(load_manifest().get("skills", [])))
         save_state(artex, state)
     if not args.dry_run:
-        ok("installation complete. Restart ARTEX to reload skills/env; custom tools and rules are live through the API.")
+        ok("installation complete. Restart JEDI to reload skills/env; custom tools and rules are live through the API.")
     else:
         ok("dry-run complete")
     return 0
@@ -824,7 +842,7 @@ def cmd_install(args):
 def cmd_uninstall(args):
     artex = find_artex(args.artex_dir)
     if not artex:
-        fail("ARTEX checkout not found")
+        fail("Platform checkout not found")
         return 1
     state = load_state(artex)
     removed, missing = remove_skills(artex)
@@ -862,33 +880,33 @@ def cmd_uninstall(args):
 
 def add_common(p, suppress=False):
     d = argparse.SUPPRESS if suppress else None
-    p.add_argument("--artex-dir", default=d, help="path to the ARTEX checkout (default: auto-detect)")
-    p.add_argument("--api-url", default=d, help="ARTEX API base URL (default: ARTEX_URL or http://127.0.0.1:8787)")
-    p.add_argument("--token", default=d, help="ARTEX operator JWT (default: ARTEX_TOKEN)")
-    p.add_argument("--token-file", default=d, help="file containing the operator JWT")
+    p.add_argument("--jedi-dir", "--artex-dir", dest="artex_dir", default=d, help="path to the JEDI/ARTEX checkout (default: auto-detect)")
+    p.add_argument("--api-url", default=d, help="API base URL (default: JEDI_URL / ARTEX_URL or http://127.0.0.1:9997)")
+    p.add_argument("--token", default=d, help="Operator token (default: JEDI_TOKEN / ARTEX_TOKEN)")
+    p.add_argument("--token-file", default=d, help="file containing the operator token")
     p.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS if suppress else False, help="show actions without writing")
 
 
 def build_parser():
-    p = argparse.ArgumentParser(prog="artex-kit", description="ARTEX Arsenal Kit installer and manager")
+    p = argparse.ArgumentParser(prog="artex-kit", description="JEDI Arsenal Kit installer and manager")
     add_common(p, suppress=False)
     sub = p.add_subparsers(dest="command")
 
     for name, help_text in (
         ("validate", "validate the kit repository (skills, tools, presets, secrets)"),
-        ("doctor", "check kit, ARTEX checkout, API and configuration"),
+        ("doctor", "check kit, platform checkout, API and configuration"),
         ("status", "show installed kit status"),
-        ("audit", "audit ARTEX env/config for fingerprints and hardening gaps"),
+        ("audit", "audit env/config for fingerprints and hardening gaps"),
     ):
         sp = sub.add_parser(name, help=help_text)
         add_common(sp, suppress=True)
 
-    ae = sub.add_parser("apply-env", help="apply an env profile to the ARTEX .env")
+    ae = sub.add_parser("apply-env", help="apply an env profile to .env")
     add_common(ae, suppress=True)
     ae.add_argument("--profile", default="balanced", choices=PROFILES)
     ae.add_argument("--force", action="store_true", help="overwrite existing keys")
 
-    ins = sub.add_parser("install", help="install skills, env profile, custom tools, MCP presets, rules and visibility")
+    ins = sub.add_parser("install", help="install skills, env profile, custom tools, rules and visibility")
     add_common(ins, suppress=True)
     ins.add_argument("--profile", default="balanced", choices=PROFILES)
     ins.add_argument("--force", action="store_true", help="overwrite conflicting skills")
@@ -911,7 +929,7 @@ def build_parser():
     add_common(sv, suppress=True)
     sv.add_argument("--agents", default=None)
 
-    sf = sub.add_parser("strip-fingerprints", help="apply the opsec profile and remove ARTEX assessment-label fingerprints from config.json")
+    sf = sub.add_parser("strip-fingerprints", help="apply the opsec profile and remove assessment-label fingerprints from config.json")
     add_common(sf, suppress=True)
 
     un = sub.add_parser("uninstall", help="remove installed skills and managed env block")

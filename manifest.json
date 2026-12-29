@@ -1,8 +1,8 @@
 {
-  "name": "artex-arsenal-kit",
+  "name": "jedi-arsenal-kit",
   "version": "1.2.0",
-  "description": "Curated upgrade kit for ARTEX & JEDI: Web Application & API Security, AI / LLM Red Teaming, Cloud & Infrastructure, Reverse Engineering & Mobile, OPSEC & Evasion, and custom tools.",
-  "artex_upstream": "https://github.com/JoasASantos/artex-arsenal-kit",
+  "description": "Curated upgrade kit for JEDI: Web Application & API Security, AI / LLM Red Teaming, Cloud & Infrastructure, Reverse Engineering & Mobile, OPSEC & Evasion, and custom tools.",
+  "upstream": "https://github.com/JoasASantos/artex-arsenal-kit",
   "license": "MIT",
   "skills": [
     "ai-redteam",
@@ -56,24 +56,14 @@
     "wordlist_inventory",
     "xss_reflection_check"
   ],
-  "mcps": [
-    "neurosploit",
-    "rea",
-    "ida-pro-mcp",
-    "ghidra-mcp",
-    "radare2-mcp",
-    "binaryninja-mcp",
-    "frida-mcp",
-    "burp-mcp",
-    "metasploit-mcp"
-  ],
+  "mcps": [],
   "intercept_rules": [
     "[arsenal] Third-party code download from code/exploit hosts",
     "[arsenal] git clone",
     "[arsenal] Package installation",
     "[arsenal] Remote content piped to a shell",
     "[arsenal] Access to server keys or DSN",
-    "[arsenal] Decoy/honeypot artifact execution (ArtexPot-style)"
+    "[arsenal] Decoy/honeypot artifact execution (JediPot / Decoy trap)"
   ],
   "env_profiles": [
     "balanced",

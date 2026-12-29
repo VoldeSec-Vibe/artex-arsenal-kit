@@ -1,10 +1,8 @@
-# ARTEX Arsenal Kit (Curated)
+# JEDI Arsenal Kit (Curated)
 
-**Curated upgrade kit for [ARTEX](https://github.com/BaaRai/ARTEX) and [JEDI](https://github.com/VoldeSec-Vibe/JEDI): battle-tested offensive skills, custom tools, MCP presets, hardening rules, decoy/honeypot detection, and stealth/fingerprint removal.**
+**Curated upgrade kit for [JEDI](https://github.com/VoldeSec-Vibe/JEDI): battle-tested offensive skills, custom tools, hardening rules, decoy/honeypot detection, and stealth/fingerprint removal.**
 
-![ARTEX platform](assets/artex-platform.png)
-
-> **Authorized security testing only.** Every skill, tool and rule in this kit is for authorized engagements, labs and bug bounty scopes. The kit does not grant authorization and does not bypass platform scope, target-gate or approval controls. You are responsible for having written permission before testing any target.
+> **Authorized security testing only.** Every skill, tool, and rule in this kit is for authorized engagements, labs, and bug bounty scopes. The kit does not grant authorization and does not bypass platform scope, Layer-0 safety shields, target-gate, or approval controls. You are responsible for having written permission before testing any target. Never scan or target `.gov` or `example.gov` domains.
 
 ---
 
@@ -13,98 +11,95 @@
 This curated edition focuses strictly on five core operational pillars and safe autonomous custom tooling without bloat, active directory dependencies, or unmonitored external C2 frameworks:
 
 - **19 skills** — Web Application & API Security, AI / LLM Red Teaming, Cloud & Infrastructure, Reverse Engineering & Mobile, and OPSEC & Evasion.
-- **29 custom tools** — safe Python wrappers around bundled CLI tools plus pure-stdlib HTTP, TLS, JWT, GraphQL, CORS, CVE lookup, tech fingerprint, takeover/AXFR checks, SSTI/XSS/redirect probes, secret scan, S3 exposure check, payload encoding, hash identification and an ArtexPot-style decoy/honeypot detector — all with realistic browser User-Agents and conservative defaults.
-- **9 MCP presets + examples** — neurosploit, rea, IDA Pro, Ghidra, radare2, Binary Ninja, Frida, Burp, and Metasploit, plus runner profile and HTTP MCP templates.
-- **6 idempotent hardening rules** — approval/deny tripwires for third-party code, package installation, remote shell piping, platform key/DSN access and ArtexPot-style decoy/honeypot artifact execution.
-- **4 environment profiles** — `balanced`, `stealth`, `lab` and `opsec`, with a fingerprint audit and a `strip-fingerprints` setup command.
-- **Decoy/honeypot detection** — ArtexPot indicators, generic honeypot/canary patterns, `decoy_detect` tool, skill and OPSEC profile.
-- **Cross-platform installer** — `install.sh` (macOS/Linux), `install.ps1` (Windows) and `scripts/artex_kit.py` (Python 3.9+, stdlib only).
-- **Zero secrets, zero client data** — the validator scans for secret patterns and forbidden organization identifiers before release.
+- **29 custom tools** — safe Python wrappers around bundled CLI tools plus pure-stdlib HTTP, TLS, JWT, GraphQL, CORS, CVE lookup, tech fingerprint, takeover/AXFR checks, SSTI/XSS/redirect probes, secret scan, S3 exposure check, payload encoding, hash identification, and a decoy/honeypot detector — all with realistic browser User-Agents and conservative defaults.
+- **0 MCP presets (Removed for OPSEC)** — external third-party MCP presets have been removed from this kit to preserve strict OPSEC and eliminate supply-chain exposure. JEDI uses its own native Go HTTP MCP client (`internal/tooling/mcphttp/`) when configured by operators.
+- **6 idempotent hardening rules** — approval/deny tripwires for third-party code, package installation, remote shell piping, platform key/DSN access, and decoy/honeypot artifact execution.
+- **4 environment profiles** — `balanced`, `stealth`, `lab`, and `opsec`, with a fingerprint audit and a `strip-fingerprints` setup command.
+- **Decoy/honeypot detection** — honeypot indicators, generic canary patterns, `decoy_detect` tool, skill, and OPSEC profile.
+- **Cross-platform installer** — `install.sh` (macOS/Linux), `install.ps1` (Windows), and `scripts/artex_kit.py` (Python 3.9+, stdlib only).
+- **Strict JEDI Scope & Policy Compliance** — respects JEDI Scope Blocklists (`.gov`, `example.gov`), Layer-0 Immutable Shields, `:9998` MITM Proxy / Session Vault routing, and Zero-Leak Wire Header OPSEC (never emit `X-Jedi-*` headers).
 
 ## What gets installed
 
-| Component | Location in ARTEX | Installed by |
+| Component | Location in JEDI | Installed by |
 | --- | --- | --- |
-| Skills | `<artex>/skills/<name>/SKILL.md` + `references/` | filesystem copy (`artex_kit.py install`) |
-| Env profile | `<artex>/.env` managed block | idempotent patch with backup |
-| Custom tools | ARTEX `tools` table via `POST /api/tools/custom` | API sync (requires operator JWT) |
-| MCP presets | ARTEX `mcp_servers` table via `POST /api/mcp` | API sync (requires operator JWT) |
-| Intercept rules | ARTEX `intercept_rules` table via `/api/intercept/rules` | API sync (requires operator JWT) |
-| Skill visibility | `agent_skill_visibility` via `/api/agents/{key}/visibility` | API sync (requires operator JWT) |
+| Skills | `<jedi>/skills/<name>/SKILL.md` + `references/` | filesystem copy (`artex_kit.py install`) |
+| Env profile | `<jedi>/.env` managed block | idempotent patch with backup |
+| Custom tools | JEDI `tools` table via `POST /api/tools/custom` | API sync (requires operator token) |
+| Intercept rules | JEDI `intercept_rules` table via `/api/intercept/rules` | API sync (requires operator token) |
+| Skill visibility | `agent_skill_visibility` via `/api/agents/{key}/visibility` | API sync (requires operator token) |
 
-Skills and `.env` work offline. Custom tools, MCP presets, rules and visibility are synced through the ARTEX HTTP API; without a token the installer still copies skills and patches `.env` and prints the exact command to finish later.
+Skills and `.env` work offline. Custom tools, rules, and visibility can be synced through the JEDI HTTP API; without a token the installer still copies skills and patches `.env` and prints the exact command to finish later.
 
 ## Requirements
 
-- ARTEX checkout (tested with upstream `v0.7.2` / commit `9c5069c6`), running locally or in Docker.
+- JEDI checkout (`cmd/jedid/main.go`), running locally (`:9997` control plane, `:9998` MITM proxy) or in Docker.
 - Python 3.9+ on the machine running the installer (no third-party Python packages required).
-- Optional: ARTEX operator JWT for API sync (`ARTEX_TOKEN`), e.g. from `/api/auth/login` or the browser session.
-- Optional: Docker for the ARTEX stack itself; the kit does not require Docker to install skills/env.
+- Optional: JEDI operator token for API sync (`JEDI_TOKEN`).
+- Optional: Docker for the JEDI stack itself; the kit does not require Docker to install skills/env.
 
 ## Quick start
 
 ### macOS / Linux
 
 ```bash
-git clone https://github.com/JoasASantos/artex-arsenal-kit.git
+git clone https://github.com/VoldeSec-Vibe/artex-arsenal-kit.git
 cd artex-arsenal-kit
 
 # Skills + env only (offline):
-./install.sh --artex-dir /opt/ARTEX
+./install.sh --jedi-dir /opt/JEDI
 
-# Full install including custom tools, MCP presets, rules and visibility:
-export ARTEX_URL=http://127.0.0.1:8787
-export ARTEX_TOKEN='<operator-jwt>'
-./install.sh --artex-dir /opt/ARTEX --profile stealth
+# Full install including custom tools, rules and visibility:
+export JEDI_URL=http://127.0.0.1:9997
+export JEDI_TOKEN='<operator-token>'
+./install.sh --jedi-dir /opt/JEDI --profile stealth
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/JoasASantos/artex-arsenal-kit.git
+git clone https://github.com/VoldeSec-Vibe/artex-arsenal-kit.git
 cd artex-arsenal-kit
 
 # Skills + env only (offline):
-.\install.ps1 --artex-dir C:\ARTEX
+.\install.ps1 --jedi-dir C:\JEDI
 
 # Full install including API sync:
-$env:ARTEX_URL = "http://127.0.0.1:8787"
-$env:ARTEX_TOKEN = "<operator-jwt>"
-.\install.ps1 --artex-dir C:\ARTEX --profile stealth
+$env:JEDI_URL = "http://127.0.0.1:9997"
+$env:JEDI_TOKEN = "<operator-token>"
+.\install.ps1 --jedi-dir C:\JEDI --profile stealth
 ```
 
 ### Direct Python CLI
 
 ```bash
-python3 scripts/artex_kit.py doctor   --artex-dir /opt/ARTEX
-python3 scripts/artex_kit.py install  --artex-dir /opt/ARTEX --profile balanced
-python3 scripts/artex_kit.py status   --artex-dir /opt/ARTEX
-python3 scripts/artex_kit.py audit    --artex-dir /opt/ARTEX
+python3 scripts/artex_kit.py doctor   --jedi-dir /opt/JEDI
+python3 scripts/artex_kit.py install  --jedi-dir /opt/JEDI --profile balanced
+python3 scripts/artex_kit.py status   --jedi-dir /opt/JEDI
+python3 scripts/artex_kit.py audit    --jedi-dir /opt/JEDI
 python3 scripts/artex_kit.py validate
 ```
-
-Restart ARTEX after installing skills or changing `.env` so the skill loader and configuration reload. Custom tools, MCP presets and intercept rules are applied through the API and take effect immediately; refresh the UI if it was open.
 
 ## CLI reference
 
 | Command | Purpose |
 | --- | --- |
-| `install` | Copy skills, apply env profile, sync custom tools/MCP/rules/visibility when a token is available |
-| `validate` | Validate all skills, tool JSON, scripts, MCP presets, rules, env profiles, secret patterns and forbidden terms |
-| `doctor` | Validate the kit and check ARTEX checkout, API reachability, token and config audit |
-| `status` | Show kit version, installed skills, env profile and state |
+| `install` | Copy skills, apply env profile, sync custom tools/rules/visibility when a token is available |
+| `validate` | Validate all skills, tool JSON, scripts, rules, env profiles, secret patterns, and forbidden terms |
+| `doctor` | Validate the kit and check JEDI checkout, API reachability, token, and config audit |
+| `status` | Show kit version, installed skills, env profile, and state |
 | `audit` | Audit `.env` and `config.json` for fingerprint and hardening gaps |
 | `apply-env --profile balanced\|stealth\|lab` | Patch only the `.env` managed block |
 | `sync-tools` | Create/update the 29 custom tools via API |
-| `sync-mcp [--force]` | Create/update MCP presets via API |
+| `sync-mcp [--force]` | Check MCP preset status (curated to empty) |
 | `sync-rules` | Create/update `[arsenal]` intercept rules via API |
-| `sync-visibility --agents worker,pentest,mainagent,retester` | Enable installed skills for selected agents (preserves existing visibility) |
-| `strip-fingerprints` | Apply the `opsec` profile and remove `task_user_agents`/assessment labels from `config.json` (with backups) |
+| `sync-visibility --agents worker,pentest,mainagent,retester` | Enable installed skills for selected agents |
+| `strip-fingerprints` | Apply the `opsec` profile and remove assessment labels |
 | `uninstall [--tools] [--rules]` | Remove installed skills and managed env block; optionally delete tools/rules via API |
 
-Useful flags: `--artex-dir PATH`, `--api-url URL`, `--token JWT`, `--token-file FILE`, `--dry-run`, `--force` (overwrite conflicting skills), `--force-env` (overwrite existing env values), `--no-skills`, `--no-env`, `--no-tools`, `--no-mcp`, `--no-rules`, `--no-visibility`.
+Useful flags: `--jedi-dir PATH` (or `--artex-dir PATH`), `--api-url URL`, `--token TOKEN`, `--token-file FILE`, `--dry-run`, `--force` (overwrite conflicting skills), `--force-env` (overwrite existing env values), `--no-skills`, `--no-env`, `--no-tools`, `--no-rules`, `--no-visibility`.
 
-State is recorded in `<artex>/.artex-arsenal-kit.json`; `.env` backups are written next to `.env` as `.env.arsenal.bak-<timestamp>`; conflicting skills (with `--force`) are backed up under `<artex>/.arsenal-backups/`.
+State is recorded in `<jedi>/.jedi-arsenal-kit.json`; `.env` backups are written next to `.env` as `.env.arsenal.bak-<timestamp>`.
 
 ## Skills (19)
 
@@ -122,7 +117,7 @@ State is recorded in `<artex>/.artex-arsenal-kit.json`; `.env` backups are writt
 
 ### 2. AI / LLM Red Teaming
 
-- `ai-redteam` — OWASP LLM Top 10 playbooks: direct/indirect prompt injection, jailbreaks, Crescendo attacks, RAG embedding weaknesses, system prompt exfiltration, and MCP tool poisoning/excessive permission auditing.
+- `ai-redteam` — OWASP LLM Top 10 playbooks: direct/indirect prompt injection, jailbreaks, Crescendo attacks, RAG embedding weaknesses, system prompt exfiltration, and tool poisoning/excessive permission auditing.
 
 ### 3. Cloud & Infrastructure
 
@@ -132,19 +127,19 @@ State is recorded in `<artex>/.artex-arsenal-kit.json`; `.env` backups are writt
 
 ### 4. Reverse Engineering & Mobile
 
-- `reverse-engineering-playbook` — binary reverse engineering workflow and prompt library; routes to `rea`, `ghidra`, `radare2`, and `patch-diff`.
+- `reverse-engineering-playbook` — binary reverse engineering workflow and prompt library; routes to `rea` and reverse engineering tools.
 - `exploit-development` — root-cause reproduction, minimal primitive development, mitigation bypass, reliability checks, and capability proofs.
 - `mobile-security-playbooks` — Android and iOS security playbooks (components, storage, crypto, TLS, WebViews, instrumentation, and binary analysis).
 - `pentest-mobile` — authorized mobile testing workflow covering static audit, dynamic instrumentation, and device assessment.
 
 ### 5. OPSEC & Evasion
 
-- `decoy-honeypot-detection` — detects decoys, honeypots, canaries, and ArtexPot-style traps (pickle, shadowed `.pyc`, malicious `.git/config`, hidden form decoders, helper binaries, and SDK traps) and defines safe handling.
-- `stealth-fingerprint-control` — low-fingerprint baseline, UA/header hygiene, tool overrides, pacing, proxy/DNS discipline, and limitations.
+- `decoy-honeypot-detection` — detects decoys, honeypots, canaries, and honeypot traps (pickle, shadowed `.pyc`, malicious `.git/config`, hidden form decoders, helper binaries, and SDK traps) and defines safe handling.
+- `stealth-fingerprint-control` — low-fingerprint baseline, UA/header hygiene, tool overrides, pacing, proxy/DNS discipline, zero-leak wire header OPSEC, and limitations.
 
 ## Custom tools (29)
 
-All tools are `script` kind (Python 3 stdlib), run inside the ARTEX worker sandbox, validate parameters, avoid shell injection, apply a realistic Chrome User-Agent by default and are marked `deferred` to keep the system prompt small. They respect ARTEX target-gate and egress policy because they execute through the normal sandboxed script path.
+All tools are `script` kind (Python 3 stdlib), validate parameters, avoid shell injection, apply a realistic Chrome User-Agent by default, and are marked `deferred` to keep agent turn context compact. They execute through the sandboxed script path and respect JEDI Layer-0 Immutable Shields, PolicyGate, and `:9998` MITM proxy routing.
 
 | Tool | What it does |
 | --- | --- |
@@ -176,91 +171,71 @@ All tools are `script` kind (Python 3 stdlib), run inside the ARTEX worker sandb
 | `open_redirect_check` | Redirect-parameter payload probe without following redirects |
 | `secret_scan` | Masked secret-pattern scan of authorized workspace files |
 | `s3_bucket_check` | S3 listing/website exposure and NoSuchBucket check |
-| `decoy_detect` | ArtexPot/honeypot/decoy OPSEC inspection for URLs and workspace artifacts |
+| `decoy_detect` | Honeypot/decoy OPSEC inspection for URLs and workspace artifacts |
 
 See [docs/CUSTOM_TOOLS.md](docs/CUSTOM_TOOLS.md) for the JSON schema and how to add your own tools.
 
-## MCP presets and integrations (9)
+## MCP Presets Policy
 
-| Preset | Transport | Notes |
-| --- | --- | --- |
-| `neurosploit` | stdio | `neurosploit-mcp` |
-| `rea` | stdio | `/usr/local/bin/rea-task mcp` (task container) |
-| `ida-pro-mcp` | stdio | `ida-pro-mcp` (IDA Pro MCP bridge) |
-| `ghidra-mcp` | stdio | `ghidra-mcp` (Ghidra MCP bridge) |
-| `radare2-mcp` | stdio | `r2mcp` |
-| `binaryninja-mcp` | stdio | `binaryninja-mcp` |
-| `frida-mcp` | stdio | `frida-mcp` |
-| `burp-mcp` | sse | Burp MCP bridge (`http://host.docker.internal:9876/sse`) |
-| `metasploit-mcp` | stdio | `msf-mcp` |
+All third-party MCP presets have been removed from this kit for OPSEC and supply-chain hygiene. JEDI uses its own native Go HTTP MCP client (`internal/tooling/mcphttp/`) when configured by operators. See [docs/MCP.md](docs/MCP.md).
 
-- `mcps/mcp-profiles.example.json` — runner administrator profiles for task-scoped stdio MCP containers (`ARTEX_MCP_PROFILES_FILE`).
-- `mcps/http-mcp.example.json` — template for HTTP/SSE MCP servers with auth headers.
+## Decoys, Honeypots, and JediPot Detection
 
-MCP presets are created **disabled** by default so discovery never fails before the binary/image exists. Enable them in the platform UI after installing the server or runner profile. See [docs/MCP.md](docs/MCP.md).
-
-## Decoys, honeypots and ArtexPot detection
-
-- `decoy_detect` inspects URLs and workspace artifacts for ArtexPot-style traps (pickle/deserialization files, orphan/shadowed `.pyc`, malicious `.git/config` keys, hidden serialized form fields, untrusted helper binaries, SDK lures, canary markers such as `artexcanary-`/`selftest-`).
-- `decoy-honeypot-detection` skill covers ArtexPot, generic honeypot/canary/tarpit patterns and the safe response: never execute/import/deserialize/install target-provided artifacts, record evidence, report as decoy, and treat the container as compromised if execution occurred.
-- `opsec` env profile and `strip-fingerprints` command enforce strict OPSEC and remove ARTEX assessment-label fingerprints.
-- New `[arsenal] Decoy/honeypot artifact execution (ArtexPot-style)` intercept rule asks for approval on pickle/`.pyc`/memfd/`git-dumper`/canary access.
+- `decoy_detect` inspects URLs and workspace artifacts for decoy traps (pickle/deserialization files, orphan/shadowed `.pyc`, malicious `.git/config` keys, hidden serialized form fields, untrusted helper binaries, SDK lures, canary markers such as `jedicanary-`/`artexcanary-`/`selftest-`).
+- `decoy-honeypot-detection` skill covers generic honeypot/canary/tarpit patterns and the safe response: never execute/import/deserialize/install target-provided artifacts, record evidence, report as decoy, and treat the container as compromised if execution occurred.
+- `opsec` env profile and `strip-fingerprints` command enforce strict OPSEC and remove assessment-label fingerprints.
+- `[arsenal] Decoy/honeypot artifact execution` intercept rule asks for approval on pickle/`.pyc`/memfd/`git-dumper`/canary access.
 
 See [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md).
 
 ## Hardening rules (6)
 
-Installed with the `[arsenal]` prefix and priorities 70-72 (below ARTEX built-in destructive denies 80-100):
+Installed with the `[arsenal]` prefix and priorities 70-72:
 
 - `[arsenal] Third-party code download from code/exploit hosts` — ask (1800s timeout → deny).
 - `[arsenal] git clone` — ask.
 - `[arsenal] Package installation` — ask.
 - `[arsenal] Remote content piped to a shell` — ask.
 - `[arsenal] Access to server keys or DSN` — deny.
-- `[arsenal] Decoy/honeypot artifact execution (ArtexPot-style)` — ask on pickle/`.pyc`/memfd/`git-dumper`/canary access.
+- `[arsenal] Decoy/honeypot artifact execution (JediPot / Decoy trap)` — ask on pickle/`.pyc`/memfd/`git-dumper`/canary access.
 
-The rules are an approval tripwire, not a substitute for ARTEX's sandbox, egress proxy and target gate. Review them against your engagement before enabling.
+The rules are an approval tripwire, complementing JEDI's Layer-0 Immutable Shields, PolicyGate, and `:9998` MITM egress proxy.
 
 ## Environment profiles and stealth / fingerprint removal
 
 Profiles in `presets/env/`:
 
-- `balanced` (default) — `ARTEX_SANDBOX=required`, `ARTEX_UNTRUSTED_BOUNDARY=1`, `ARTEX_NOISE_PROFILE=balanced`, realistic `ARTEX_TARGET_USER_AGENT`, `ARTEX_UPDATE_CHECK=0`, shared browser on, DNSLog polling 15s, anti-poll/fail-loop guards.
+- `balanced` (default) — `JEDI_SANDBOX=required`, `JEDI_UNTRUSTED_BOUNDARY=1`, `JEDI_NOISE_PROFILE=balanced`, realistic `JEDI_TARGET_USER_AGENT`, `JEDI_UPDATE_CHECK=0`, shared browser on, DNSLog polling 15s, anti-poll/fail-loop guards.
 - `stealth` — same hardening with shared browser off and explicit low-fingerprint baseline.
 - `lab` — noise profile off and shared browser on for labs.
 - `opsec` — strict low-fingerprint baseline: sandbox required, untrusted boundary on, noise `quiet`, realistic UA, update check off, shared browser off, interactive shell off.
 
-Existing `.env` values are preserved unless `--force-env` is passed; only missing keys are added in a managed block. `artex_kit.py audit` flags missing/unsafe values and detects `task_user_agents`/assessment labels that put an `ARTEX-Assessment` marker on the wire.
+Existing `.env` values are preserved unless `--force-env` is passed; only missing keys are added in a managed block. `artex_kit.py audit` flags missing/unsafe values and detects assessment labels.
 
 Dedicated fingerprint removal:
 
 ```bash
-python3 scripts/artex_kit.py strip-fingerprints --artex-dir /opt/ARTEX
+python3 scripts/artex_kit.py strip-fingerprints --jedi-dir /opt/JEDI
 ```
 
-This applies the `opsec` profile, backs up and removes `task_user_agents`/`assessment_identification` from `config.json`, runs the audit and prints the remaining steps. See [docs/STEALTH.md](docs/STEALTH.md) and [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md) for details and honest limitations (TLS/JA3, egress IP, timing and browser fingerprints remain observable).
+See [docs/STEALTH.md](docs/STEALTH.md) and [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md).
 
 ## Configuration best practices
 
 See [docs/BEST_PRACTICES.md](docs/BEST_PRACTICES.md) for:
-
-- secrets at rest, JWT key protection and key rotation;
-- sandbox, Landlock and worker isolation;
-- egress proxy, task DNS, proxy pool and scope hygiene;
-- budgets, noise profiles, anti-poll and fail-loop settings;
-- LLM profile failover, private endpoints and timeouts;
-- backups, archive storage, reverse proxy/HTTPS and updates;
-- OpenTelemetry/logging and operational monitoring.
+- Layer-0 safety shields and scope blocklists;
+- Egress proxy, Session Vault on `:9998`, and zero-leak wire header OPSEC;
+- Budgets, noise profiles, anti-poll, and fail-loop settings;
+- Vertex AI Gemini configuration;
+- Backups and operational monitoring.
 
 ## Uninstall
 
 ```bash
-./uninstall.sh --artex-dir /opt/ARTEX
+./uninstall.sh --jedi-dir /opt/JEDI
 # optionally remove synced custom tools and rules via API:
-python3 scripts/artex_kit.py uninstall --artex-dir /opt/ARTEX --tools --rules --token "$ARTEX_TOKEN"
+python3 scripts/artex_kit.py uninstall --jedi-dir /opt/JEDI --tools --rules --token "$JEDI_TOKEN"
 ```
-
-Only skills recorded in the kit state file and the managed `.env` block are removed; user skills, user env values and unrelated MCP servers are untouched.
 
 ## Repository layout
 
@@ -271,34 +246,20 @@ artex-arsenal-kit/
 ├── scripts/artex_kit.py
 ├── skills/<name>/SKILL.md + references/
 ├── custom-tools/<key>.json
-├── mcps/presets.json + examples
+├── mcps/presets.json
 ├── rules/arsenal-intercept-rules.json
 ├── presets/env/{balanced,stealth,lab,opsec}.env
 ├── docs/
-├── assets/artex-platform.png
 └── tests/
 ```
 
 ## Troubleshooting
 
-- **`ARTEX checkout not found`** — pass `--artex-dir /path/to/ARTEX` or set `ARTEX_DIR`.
-- **`API token required`** — log in to ARTEX, copy the operator JWT and set `ARTEX_TOKEN` or use `--token-file`.
-- **Skills installed but agents do not see them** — run `sync-visibility` with a token or enable them in **System → Agents → Visibility**.
-- **Custom tool returns `command not found`** — install the missing binary in the worker image or use a built-in alternative; the tool reports the missing command explicitly.
-- **Env changed but ARTEX still uses old values** — recreate/restart the panel container (`docker compose up -d --force-recreate artex` or restart the service).
-- **Windows execution policy** — run `powershell -ExecutionPolicy Bypass -File .\install.ps1` if scripts are blocked by policy.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Run `python3 scripts/artex_kit.py validate` and `python3 -m unittest discover -s tests -v` before submitting changes.
+- **`JEDI checkout not found`** — pass `--jedi-dir /path/to/JEDI` or set `JEDI_DIR`.
+- **`API token required`** — log in to JEDI, copy the operator token and set `JEDI_TOKEN` or use `--token-file`.
+- **Skills installed but agents do not see them** — run `sync-visibility` with a token or enable them in agent settings.
+- **Custom tool returns `command not found`** — install the missing binary or use a built-in alternative; the tool reports the missing command explicitly.
 
 ## License
 
-MIT for the kit scripts, docs and custom tools. Included reference playbooks and skills adapted from MIT-licensed sources retain their attribution; ARTEX itself is AGPL-3.0 and is not redistributed in this repository.
-
----
-
-## Course & PDF
-
-- **Course:** https://courses.redteamleaders.com/courses/93f2c831-7c91-467c-bd56-b4b2a0d492f8
-- **PDF:** https://drive.google.com/file/d/1ZammqwdcXhIfuiFqyyKHgQjvCYsitqUG/view
+MIT for the kit scripts, docs, and custom tools. Included reference playbooks and skills adapted from MIT-licensed sources retain their attribution.

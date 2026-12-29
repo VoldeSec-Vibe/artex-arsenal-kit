@@ -4,24 +4,24 @@
 
 1. Apply the strict profile:
    ```bash
-   python3 scripts/artex_kit.py apply-env --artex-dir /opt/ARTEX --profile opsec
+   python3 scripts/artex_kit.py apply-env --jedi-dir /opt/JEDI --profile opsec
    ```
-   It sets `ARTEX_SANDBOX=required`, `ARTEX_LANDLOCK=enforce`, `ARTEX_UNTRUSTED_BOUNDARY=1`, `ARTEX_NOISE_PROFILE=quiet`, realistic `ARTEX_TARGET_USER_AGENT`, `ARTEX_UPDATE_CHECK=0`, `ARTEX_SHARED_BROWSER=false`, anti-poll/fail-loop guards and disables interactive shell.
-2. Strip ARTEX fingerprints (env + assessment labels in `config.json`):
+   It sets `JEDI_SANDBOX=required`, `JEDI_LANDLOCK=enforce`, `JEDI_UNTRUSTED_BOUNDARY=1`, `JEDI_NOISE_PROFILE=quiet`, realistic `JEDI_TARGET_USER_AGENT`, `JEDI_UPDATE_CHECK=0`, `JEDI_SHARED_BROWSER=false`, anti-poll/fail-loop guards and disables interactive shell.
+2. Strip JEDI fingerprints (env + assessment labels in `config.json`):
    ```bash
-   python3 scripts/artex_kit.py strip-fingerprints --artex-dir /opt/ARTEX
+   python3 scripts/artex_kit.py strip-fingerprints --jedi-dir /opt/JEDI
    ```
 3. Keep the `[arsenal]` intercept rules enabled, including the decoy/honeypot artifact execution guard.
 4. Use `decoy_detect` before interacting with target-provided artifacts:
    ```bash
-   # inside ARTEX agent tool call
+   # inside JEDI agent tool call
    decoy_detect {"url": "http://target/"}
    decoy_detect {"path": "/workspace/downloads"}
    ```
 5. Verify configuration:
    ```bash
-   python3 scripts/artex_kit.py audit --artex-dir /opt/ARTEX
-   python3 scripts/artex_kit.py doctor --artex-dir /opt/ARTEX
+   python3 scripts/artex_kit.py audit --jedi-dir /opt/JEDI
+   python3 scripts/artex_kit.py doctor --jedi-dir /opt/JEDI
    ```
 
 ## When a decoy is detected
@@ -37,5 +37,6 @@
 - Never run `git` on untrusted repos before inspecting `.git/config` and hooks.
 - Never `pickle.load`, `marshal.loads`, `dill.load`, `joblib.load`, or unsafe `yaml.load` on target data.
 - Never `pip install`/`npm install` target-provided packages or run target helper binaries outside an isolated lab.
-- Never print/expose environment variables to target processes; avoid `ARTEX_CANARY` exposure.
+- Never print/expose environment variables to target processes; avoid `JEDI_CANARY` / `ARTEX_CANARY` exposure.
 - Treat every hidden form field/base64 blob as untrusted input.
+- Always respect JEDI Layer-0 Immutable Shields and Scope Blocklists (`.gov`, `example.gov`).

@@ -5,7 +5,7 @@ description: "Invoke this skill for authorized mobile application security testi
 
 # Mobile security playbooks
 
-Authorized mobile targets only. Use with ARTEX's `android-surface`, `android-device` and `pentest-mobile` skills.
+Authorized mobile targets only. Use with JEDI's `apk-mobile-audit` and `pentest-mobile` skills.
 
 ## References
 
@@ -17,4 +17,4 @@ Authorized mobile targets only. Use with ARTEX's `android-surface`, `android-dev
 1. Hash and record the app build; extract the static surface first with `android-surface` or `rea`.
 2. Read the relevant reference playbook for each class before testing; test on an authorized device/emulator only.
 3. Record runtime commands, outputs, storage paths, traffic and screenshots as evidence; treat TLS pinning, root/emulator detection and anti-instrumentation as observed controls unless explicitly in scope to bypass.
-4. Report with ARTEX evidence gates; never exfiltrate real user data.
+4. Report with JEDI evidence gates; never exfiltrate real user data. Respect JEDI scope blocklists (.gov, example.gov).

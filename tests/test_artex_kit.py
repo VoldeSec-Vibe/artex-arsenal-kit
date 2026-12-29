@@ -23,7 +23,7 @@ class KitValidationTests(unittest.TestCase):
         m = kit.load_manifest()
         self.assertEqual(len(m["skills"]), 19)
         self.assertEqual(len(m["custom_tools"]), 29)
-        self.assertEqual(len(m["mcps"]), 9)
+        self.assertEqual(len(m["mcps"]), 0)
         self.assertEqual(len(m["intercept_rules"]), 6)
         self.assertEqual(len(m["env_profiles"]), 4)
 
@@ -47,13 +47,13 @@ class KitValidationTests(unittest.TestCase):
 class InstallerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.artex = pathlib.Path(self.tmp.name) / "ARTEX"
+        self.artex = pathlib.Path(self.tmp.name) / "JEDI"
         (self.artex / "skills").mkdir(parents=True)
-        (self.artex / "cmd" / "artex").mkdir(parents=True)
-        (self.artex / "cmd" / "artex" / "main.go").write_text("package main\n", encoding="utf-8")
-        (self.artex / "go.mod").write_text("module example\n", encoding="utf-8")
+        (self.artex / "cmd" / "jedid").mkdir(parents=True)
+        (self.artex / "cmd" / "jedid" / "main.go").write_text("package main\n", encoding="utf-8")
+        (self.artex / "go.mod").write_text("module jedi\n", encoding="utf-8")
         (self.artex / ".env").write_text(
-            "POSTGRES_PASSWORD=secret\nARTEX_NOISE_PROFILE=off\n", encoding="utf-8"
+            "POSTGRES_PASSWORD=secret\nJEDI_NOISE_PROFILE=off\n", encoding="utf-8"
         )
         (self.artex / "skills" / "user-skill").mkdir()
         (self.artex / "skills" / "user-skill" / "SKILL.md").write_text(
@@ -94,12 +94,12 @@ class InstallerTests(unittest.TestCase):
 
     def test_env_profile_preserves_existing_and_is_idempotent(self):
         res = kit.apply_env_profile(self.artex, "balanced")
-        self.assertIn("ARTEX_NOISE_PROFILE", res["skipped"])
+        self.assertIn("JEDI_NOISE_PROFILE", res["skipped"])
         env = kit.parse_env_text((self.artex / ".env").read_text(encoding="utf-8"))
         self.assertEqual(env["POSTGRES_PASSWORD"], "secret")
-        self.assertEqual(env["ARTEX_NOISE_PROFILE"], "off")
-        self.assertEqual(env["ARTEX_SANDBOX"], "required")
-        self.assertEqual(env["ARTEX_UPDATE_CHECK"], "0")
+        self.assertEqual(env["JEDI_NOISE_PROFILE"], "off")
+        self.assertEqual(env["JEDI_SANDBOX"], "required")
+        self.assertEqual(env["JEDI_UPDATE_CHECK"], "0")
         text1 = (self.artex / ".env").read_text(encoding="utf-8")
         res2 = kit.apply_env_profile(self.artex, "balanced")
         self.assertFalse(res2["changed"])
@@ -107,8 +107,8 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue(list(self.artex.glob(".env.arsenal.bak-*")))
         kit.apply_env_profile(self.artex, "stealth", force=True)
         env2 = kit.parse_env_text((self.artex / ".env").read_text(encoding="utf-8"))
-        self.assertEqual(env2["ARTEX_NOISE_PROFILE"], "balanced")
-        self.assertEqual(env2["ARTEX_SHARED_BROWSER"], "false")
+        self.assertEqual(env2["JEDI_NOISE_PROFILE"], "balanced")
+        self.assertEqual(env2["JEDI_SHARED_BROWSER"], "false")
 
     def test_strip_managed_block(self):
         text = "A=1\n\n%s\nB=2\n%s\nC=3\n" % (kit.ENV_START, kit.ENV_END)
@@ -117,9 +117,9 @@ class InstallerTests(unittest.TestCase):
     def test_audit_flags_fingerprints(self):
         findings, state, env = kit.audit_artex(self.artex)
         messages = " ".join(m for _, m in findings)
-        self.assertIn("ARTEX_NOISE_PROFILE", messages)
-        self.assertIn("ARTEX_UPDATE_CHECK", messages)
-        self.assertIn("ARTEX_TARGET_USER_AGENT", messages)
+        self.assertIn("JEDI_NOISE_PROFILE", messages)
+        self.assertIn("JEDI_UPDATE_CHECK", messages)
+        self.assertIn("JEDI_TARGET_USER_AGENT", messages)
 
     def test_strip_fingerprints(self):
         cfg = self.artex / "config.json"
@@ -141,10 +141,10 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue(doc.get("other"))
         self.assertTrue(list(self.artex.glob("config.json.arsenal.bak-*")))
         env = kit.parse_env_text((self.artex / ".env").read_text(encoding="utf-8"))
-        self.assertEqual(env["ARTEX_NOISE_PROFILE"], "quiet")
-        self.assertEqual(env["ARTEX_SANDBOX"], "required")
-        self.assertEqual(env["ARTEX_UPDATE_CHECK"], "0")
-        self.assertEqual(env["ARTEX_SHARED_BROWSER"], "false")
+        self.assertEqual(env["JEDI_NOISE_PROFILE"], "quiet")
+        self.assertEqual(env["JEDI_SANDBOX"], "required")
+        self.assertEqual(env["JEDI_UPDATE_CHECK"], "0")
+        self.assertEqual(env["JEDI_SHARED_BROWSER"], "false")
         findings, _, _ = kit.audit_artex(self.artex)
         self.assertFalse([f for f in findings if f[0] == "error"])
 

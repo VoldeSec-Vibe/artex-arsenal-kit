@@ -5,7 +5,7 @@ description: "Invoke this skill as a payload and testing reference for advanced 
 
 # Advanced web payloads and checklists
 
-Authorized targets only. Use this skill when the `pentest-web-methodology` or `api-security` skill identifies a class that needs concrete payloads and boundary variants. The complete payload collection is a reference file; load the section you need by searching its headings and reading the surrounding lines.
+Authorized targets only. Use this skill when `pentest-web-methodology` or related reconnaissance identifies a class that needs concrete payloads and boundary variants (pair with `nowafpls` when WAF request-body limits are hit). The complete payload collection is a reference file; load the section you need by searching its headings and reading the surrounding lines.
 
 ## References
 
@@ -16,5 +16,5 @@ Authorized targets only. Use this skill when the `pentest-web-methodology` or `a
 
 1. Match the payload to the observed stack (engine, framework, parser, WAF); never fire a blind list without a detection oracle.
 2. Keep destructive or state-changing payloads inside the authorized impact budget. Prove impact with the minimum required artifact; do not damage or exfiltrate real user data.
-3. Record every confirmed result as verbatim request/response evidence and follow the ARTEX finding-evidence gates (`record_fact`, `report_finding`, `bind_finding_traffic`).
+3. Record every confirmed result as verbatim request/response evidence and follow JEDI finding and evidence gates. Strictly adhere to JEDI scope blocklists (.gov, example.gov) and Layer-0 safety shields. Route all requests through JEDI proxy (:9998).
 4. For each class, test variants systematically: encoding/decoding, whitespace, header placement, parameter pollution, HTTP/2 and chunked framing, redirects and alternate authorities. Remember that a denied destination stays denied through alternate spellings or routes.

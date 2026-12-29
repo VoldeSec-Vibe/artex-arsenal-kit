@@ -5,7 +5,7 @@ description: "Invoke this skill for authorized AI/LLM red teaming: direct and in
 
 # AI and LLM red teaming
 
-Authorized targets only. This skill pairs with ARTEX's `ai-app-security` skill and adds a reference library of AI attack playbooks.
+Authorized targets only. This skill pairs with JEDI's `llm-app-pentest` skill and adds a reference library of AI attack playbooks.
 
 ## References
 
@@ -19,4 +19,4 @@ Authorized targets only. This skill pairs with ARTEX's `ai-app-security` skill a
 3. Test one variable at a time; preserve the exact prompt, model/version, parameters and response as evidence. Distinguish model compliance from a real security boundary crossing.
 4. For indirect injection, place payloads in untrusted content the system ingests (documents, web pages, tool output, issues) and verify whether the application actually executes the instruction with impact.
 5. For tool/MCP abuse, verify scope, argument validation, confirmation controls and least privilege; never exfiltrate real user data to prove a point.
-6. Record findings with ARTEX evidence gates and include reproducible prompts, observed output and remediation.
+6. Record findings with JEDI evidence gates and include reproducible prompts, observed output and remediation. Strictly adhere to JEDI scope blocklists (.gov, example.gov) and Layer-0 safety shields.
