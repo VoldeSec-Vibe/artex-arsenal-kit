@@ -1,25 +1,23 @@
-# ARTEX Arsenal Kit
+# ARTEX Arsenal Kit (Curated)
 
-**The complete upgrade kit for [ARTEX](https://github.com/BaaRai/ARTEX): battle-tested skills, custom tools, MCP presets, C2 adapters, hardening rules, decoy/honeypot detection, stealth/fingerprint removal and a cross-platform installer for Windows, macOS and Linux.**
+**Curated upgrade kit for [ARTEX](https://github.com/BaaRai/ARTEX) and [JEDI](https://github.com/VoldeSec-Vibe/JEDI): battle-tested offensive skills, custom tools, MCP presets, hardening rules, decoy/honeypot detection, and stealth/fingerprint removal.**
 
 ![ARTEX platform](assets/artex-platform.png)
 
-> **Authorized security testing only.** Every skill, tool and rule in this kit is for authorized engagements, labs and bug bounty scopes. The kit does not grant authorization and does not bypass ARTEX scope, target-gate or approval controls. You are responsible for having written permission before testing any target.
+> **Authorized security testing only.** Every skill, tool and rule in this kit is for authorized engagements, labs and bug bounty scopes. The kit does not grant authorization and does not bypass platform scope, target-gate or approval controls. You are responsible for having written permission before testing any target.
 
 ---
 
 ## Why this kit
 
-ARTEX is already a strong autonomous offensive-security platform, but a fresh checkout ships a small default skill set, no custom recon/exploitation tools, no MCP presets beyond the browser, and no stealth baseline. This kit upgrades an existing ARTEX installation without forking or patching the core:
+This curated edition focuses strictly on five core operational pillars and safe autonomous custom tooling without bloat, active directory dependencies, or unmonitored external C2 frameworks:
 
-- **29 skills** — web/API pentest, end-to-end pentest, internal network, Active Directory, mobile, cloud/infrastructure, reverse engineering, exploit development, CVE research from fingerprint, web exploitation, post-exploitation, AI red teaming, red-team operations, recon one-liners, C2 operations, redirector operations, code audit, container security, vulnerability playbooks, decoy/honeypot detection and stealth/fingerprint control.
+- **19 skills** — Web Application & API Security, AI / LLM Red Teaming, Cloud & Infrastructure, Reverse Engineering & Mobile, and OPSEC & Evasion.
 - **29 custom tools** — safe Python wrappers around bundled CLI tools plus pure-stdlib HTTP, TLS, JWT, GraphQL, CORS, CVE lookup, tech fingerprint, takeover/AXFR checks, SSTI/XSS/redirect probes, secret scan, S3 exposure check, payload encoding, hash identification and an ArtexPot-style decoy/honeypot detector — all with realistic browser User-Agents and conservative defaults.
-- **12 MCP presets + examples** — neurosploit, rea, IDA Pro, Ghidra, radare2, Binary Ninja, Frida, Burp, Metasploit, C2 adapters and redirector/redirector-relay, plus runner profile and HTTP MCP templates.
-- **6 idempotent hardening rules** — approval/deny tripwires for third-party code, package installation, remote shell piping, ARTEX key/DSN access and ArtexPot-style decoy/honeypot artifact execution.
+- **9 MCP presets + examples** — neurosploit, rea, IDA Pro, Ghidra, radare2, Binary Ninja, Frida, Burp, and Metasploit, plus runner profile and HTTP MCP templates.
+- **6 idempotent hardening rules** — approval/deny tripwires for third-party code, package installation, remote shell piping, platform key/DSN access and ArtexPot-style decoy/honeypot artifact execution.
 - **4 environment profiles** — `balanced`, `stealth`, `lab` and `opsec`, with a fingerprint audit and a `strip-fingerprints` setup command.
-- **C2 adapters** — SliverC2, AdaptixC2, Cobalt Strike and generic HTTP bridges with CLI + MCP server, audit logging and cleanup ledger.
 - **Decoy/honeypot detection** — ArtexPot indicators, generic honeypot/canary patterns, `decoy_detect` tool, skill and OPSEC profile.
-- **Redirector / tunnel** — direct MCP+HTTP execution hop in front of the target or C2-style reverse long-poll tunnel via relay, with server-side output filtering to cut latency and tokens.
 - **Cross-platform installer** — `install.sh` (macOS/Linux), `install.ps1` (Windows) and `scripts/artex_kit.py` (Python 3.9+, stdlib only).
 - **Zero secrets, zero client data** — the validator scans for secret patterns and forbidden organization identifiers before release.
 
@@ -108,52 +106,41 @@ Useful flags: `--artex-dir PATH`, `--api-url URL`, `--token JWT`, `--token-file 
 
 State is recorded in `<artex>/.artex-arsenal-kit.json`; `.env` backups are written next to `.env` as `.env.arsenal.bak-<timestamp>`; conflicting skills (with `--force`) are backed up under `<artex>/.arsenal-backups/`.
 
-## Skills (29)
+## Skills (19)
 
-### Web, API and bug bounty
+### 1. Web Application & API Security
 
-- `pentest-web-methodology` — 20-phase web checklist (OWASP WSTG v4.2, API Top 10 2023, Top 10 2021) with EN/PT full references.
-- `api-recon` / `api-security` (built-in) pair with `web-payloads-advanced` — payload reference for SSTI, XSS/CSP/CORS, smuggling, cache poisoning, upload/LFI, SSRF/DNS rebinding, auth/session.
-- `bugbounty-hunter` — scope discipline, high-impact triage, zero false positives, reproducible PoC and report quality.
-
-### Network, Active Directory and infrastructure
-
-- `pentest-internal-network` — PTES/OSSTMM/NIST phases for Windows, Linux, network devices, IoT, wireless, VPN, virtualization and OT/ICS (EN/PT references).
-- `ad-engagement-contract` — authorization boundary, risk tiers, lockout policy, evidence contract, artifact tagging, OPSEC and cleanup ledger.
-- `ad-recon-enum`, `ad-credential-access`, `ad-coercion-relay`, `ad-adcs-escalation`, `ad-acl-delegation-abuse` — AD enumeration, credential access, coercion/relay, ADCS ESC1-ESC16, ACL/delegation/GPO abuse.
-- `cloud-and-infra-security` — AWS/Azure/GCP identity, storage, IAM privesc, EOL services, Linux/Windows privilege escalation.
-
-### Mobile, containers, code and reverse engineering
-
-- `pentest-mobile` — authorized Android testing workflow (static + device) with full PT reference.
-- `mobile-security-playbooks` — Android/iOS playbook library (components, storage, crypto, TLS, WebViews, instrumentation, binary analysis).
-- `android-surface` / `android-device` (built-in) — deterministic APK surface extraction and device procedures.
-- `code-audit-playbooks` — source-to-sink audit playbooks by class and language/framework.
-- `reverse-engineering-playbook` — RE workflow plus investigation prompt library; routes to `rea`, `ghidra`, `patch-diff`.
-- `container-security-playbooks` — image vuln/SBOM/secret/misconfig/escape playbooks.
-- `vulnerability-playbooks` — large searchable reference library of vulnerability-class playbooks (280+ notes).
-
-### Offensive workflow, CVE, exploit dev, recon and C2
-
-- `end-to-end-pentest` — full engagement workflow across web, API/SPA, mobile, thick client, AD/internal, cloud, containers, AI/LLM and source code.
+- `vulnerability-playbooks` — large searchable reference library of vulnerability-class playbooks (280+ notes across OWASP Top 10, auth, injections, desync, and logic bugs).
+- `web-exploitation` — SQLi, NoSQLi, SSTI, XSS, SSRF, upload/LFI/RFI, command injection, deserialization, auth bypass, IDOR/BOLA/BFLA, race conditions, request smuggling, and GraphQL.
+- `web-payloads-advanced` — advanced payload references for SSTI, XSS/CSP/CORS bypasses, smuggling, cache poisoning, file upload/LFI, SSRF/DNS rebinding, and auth/session.
+- `pentest-web-methodology` — 20-phase web testing methodology aligned with OWASP WSTG v4.2 and OWASP API Top 10.
+- `bugbounty-hunter` — scope discipline, high-impact triage, zero false positives, reproducible PoC generation, and report quality.
+- `code-audit-playbooks` — source-to-sink code audit playbooks by vulnerability class and language/framework.
+- `recon-oneliners` — curated one-liners and pipelines for subdomain/DNS, HTTP, open ports, URLs/JS, fuzzing, TLS, cloud, and OSINT.
 - `cve-research-fingerprint` — fingerprint → CPE → NVD/KEV/EPSS/vendor/PoC research → reachability → validation.
-- `exploit-development` — reproduce root cause, build minimal primitive, handle mitigations/reliability, measure impact and stop at capability proof.
-- `web-exploitation` — SQLi, NoSQLi, SSTI, XSS, SSRF, upload/LFI/RFI, command injection, deserialization, auth bypass, IDOR/BOLA/BFLA, race, smuggling, GraphQL and takeover chains.
-- `post-exploitation` — local enumeration, privilege escalation, credential/artifact harvesting, lateral movement, persistence review, C2 handoff and cleanup.
-- `recon-oneliners` — curated one-liners and pipelines for subdomain/DNS, HTTP, ports, URLs/JS, fuzzing, TLS, cloud and OSINT.
-- `c2-operations` — Sliver, Adaptix, Cobalt Strike and generic C2 planning, listeners, implants, tasking, OPSEC, adapter/MCP usage and cleanup.
-- `redirector-operations` — direct/reverse redirector deployment, MCP tools, scope/security, token-saving output filters and cleanup.
+- `end-to-end-pentest` — full engagement workflow covering recon, web, API/SPA, mobile, cloud, containers, and source code.
 
-### Decoys, honeypots and OPSEC
+### 2. AI / LLM Red Teaming
 
-- `decoy-honeypot-detection` — detects decoys, honeypots, canaries and ArtexPot-style traps (pickle, shadowed `.pyc`, malicious `.git/config`, hidden form decoders, helper binaries, SDK traps) and defines the safe response.
-- `stealth-fingerprint-control` — low-fingerprint baseline, UA/header hygiene, tool overrides, pacing, proxy/DNS discipline and limitations.
+- `ai-redteam` — OWASP LLM Top 10 playbooks: direct/indirect prompt injection, jailbreaks, Crescendo attacks, RAG embedding weaknesses, system prompt exfiltration, and MCP tool poisoning/excessive permission auditing.
 
-### AI red teaming, red team ops and stealth
+### 3. Cloud & Infrastructure
 
-- `ai-redteam` — OWASP LLM Top 10 playbooks: prompt injection, jailbreaks, exfiltration, RAG, tool/MCP abuse, supply chain.
-- `red-team-operations` — red-team doctrine, exploit depth, attack-path chaining, OPSEC and chain playbooks.
-- `stealth-fingerprint-control` — low-fingerprint baseline, UA/header hygiene, tool overrides, pacing, proxy/DNS discipline and limitations.
+- `cloud-and-infra-security` — AWS/Azure/GCP identity, storage, IAM privilege escalation, EOL services, and Linux/Windows privilege escalation.
+- `container-security-playbooks` — container image vulnerability scanning, SBOM, secrets, misconfiguration, and container escape playbooks.
+- `pentest-internal-network` — PTES/OSSTMM/NIST phases for Windows, Linux, network devices, IoT, wireless, VPN, virtualization, and OT/ICS.
+
+### 4. Reverse Engineering & Mobile
+
+- `reverse-engineering-playbook` — binary reverse engineering workflow and prompt library; routes to `rea`, `ghidra`, `radare2`, and `patch-diff`.
+- `exploit-development` — root-cause reproduction, minimal primitive development, mitigation bypass, reliability checks, and capability proofs.
+- `mobile-security-playbooks` — Android and iOS security playbooks (components, storage, crypto, TLS, WebViews, instrumentation, and binary analysis).
+- `pentest-mobile` — authorized mobile testing workflow covering static audit, dynamic instrumentation, and device assessment.
+
+### 5. OPSEC & Evasion
+
+- `decoy-honeypot-detection` — detects decoys, honeypots, canaries, and ArtexPot-style traps (pickle, shadowed `.pyc`, malicious `.git/config`, hidden form decoders, helper binaries, and SDK traps) and defines safe handling.
+- `stealth-fingerprint-control` — low-fingerprint baseline, UA/header hygiene, tool overrides, pacing, proxy/DNS discipline, and limitations.
 
 ## Custom tools (29)
 
@@ -193,7 +180,7 @@ All tools are `script` kind (Python 3 stdlib), run inside the ARTEX worker sandb
 
 See [docs/CUSTOM_TOOLS.md](docs/CUSTOM_TOOLS.md) for the JSON schema and how to add your own tools.
 
-## MCP presets and integrations (10)
+## MCP presets and integrations (9)
 
 | Preset | Transport | Notes |
 | --- | --- | --- |
@@ -206,40 +193,11 @@ See [docs/CUSTOM_TOOLS.md](docs/CUSTOM_TOOLS.md) for the JSON schema and how to 
 | `frida-mcp` | stdio | `frida-mcp` |
 | `burp-mcp` | sse | Burp MCP bridge (`http://host.docker.internal:9876/sse`) |
 | `metasploit-mcp` | stdio | `msf-mcp` |
-| `c2-adapters` | stdio | Kit C2 MCP server (`/opt/artex-c2/c2_mcp_server.py`) |
-| `redirector` | http | Direct redirector agent MCP (`http://host.docker.internal:8790/mcp`) |
-| `redirector-relay` | http | Reverse tunnel relay MCP (`http://host.docker.internal:8791/mcp`, `X-Redirector-Target`) |
 
 - `mcps/mcp-profiles.example.json` — runner administrator profiles for task-scoped stdio MCP containers (`ARTEX_MCP_PROFILES_FILE`).
 - `mcps/http-mcp.example.json` — template for HTTP/SSE MCP servers with auth headers.
 
-MCP presets are created **disabled** by default so discovery never fails before the binary/image exists. Enable them in the ARTEX UI after installing the server or runner profile. See [docs/MCP.md](docs/MCP.md).
-
-## C2 adapters (Sliver, Adaptix, Cobalt Strike, generic)
-
-`c2/` ships a dependency-free adapter framework plus an MCP stdio server:
-
-- `c2/c2_adapter.py` — `status`, `sessions`, `listeners`, `execute`, `upload`, `download`, `generate`, `kill` with JSON output and an audit JSONL ledger.
-- `c2/adapters/sliver.py` — Sliver client resource-script adapter.
-- `c2/adapters/adaptix.py` — AdaptixC2 HTTP REST bridge or configurable CLI mode.
-- `c2/adapters/cobaltstrike.py` — Cobalt Strike HTTP bridge or configurable CLI mode.
-- `c2/adapters/generic_http.py` — generic REST bridge for Mythic/Havoc/Metasploit/custom frameworks.
-- `c2/c2_mcp_server.py` — MCP tools `c2_status`, `c2_sessions`, `c2_listeners`, `c2_execute`, `c2_upload`, `c2_download`, `c2_generate`, `c2_kill`.
-- `c2/c2-config.example.json` + `c2/configs/*.example.json` — env-placeholder configs (no hard-coded secrets).
-
-See [c2/README.md](c2/README.md) and the `c2-operations` skill for configuration, OPSEC and cleanup.
-
-## Redirector (execution hop + C2-style reverse tunnel)
-
-`redirector/` adds an execution/traffic hop in front of the target:
-
-- `agent.py` — direct mode HTTP + Streamable HTTP MCP server (`/mcp`, `/v1/exec`, `/v1/http`, `/v1/tcp`, `/v1/dns`) or reverse mode long-poll client.
-- `relay.py` — relay next to ARTEX for reverse mode (`/agent/poll`, `/agent/result`, same `/mcp` + `/v1/*` API).
-- `mcp_bridge.py` — stdio MCP bridge for container profiles.
-- Scope enforcement (`scope_domains`, `scope_cidrs`, `allow_private`), command allowlist, Bearer auth, TLS options, redirect scope checks, audit JSONL.
-- Server-side filtering (`include_regex`, `exclude_regex`, `head_lines`, `tail_lines`, `max_bytes`) returns compact JSON to ARTEX/LLM for lower latency and fewer tokens.
-
-See [redirector/README.md](redirector/README.md) and [docs/REDIRECTOR.md](docs/REDIRECTOR.md).
+MCP presets are created **disabled** by default so discovery never fails before the binary/image exists. Enable them in the platform UI after installing the server or runner profile. See [docs/MCP.md](docs/MCP.md).
 
 ## Decoys, honeypots and ArtexPot detection
 
@@ -313,8 +271,6 @@ artex-arsenal-kit/
 ├── scripts/artex_kit.py
 ├── skills/<name>/SKILL.md + references/
 ├── custom-tools/<key>.json
-├── c2/ (adapters, MCP server, configs)
-├── redirector/ (agent, relay, mcp bridge, configs)
 ├── mcps/presets.json + examples
 ├── rules/arsenal-intercept-rules.json
 ├── presets/env/{balanced,stealth,lab,opsec}.env

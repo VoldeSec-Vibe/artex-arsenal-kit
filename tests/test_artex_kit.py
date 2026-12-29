@@ -21,9 +21,9 @@ class KitValidationTests(unittest.TestCase):
 
     def test_manifest_counts(self):
         m = kit.load_manifest()
-        self.assertEqual(len(m["skills"]), 29)
+        self.assertEqual(len(m["skills"]), 19)
         self.assertEqual(len(m["custom_tools"]), 29)
-        self.assertEqual(len(m["mcps"]), 12)
+        self.assertEqual(len(m["mcps"]), 9)
         self.assertEqual(len(m["intercept_rules"]), 6)
         self.assertEqual(len(m["env_profiles"]), 4)
 
@@ -67,15 +67,16 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(kit.find_artex(str(self.artex)), self.artex.resolve())
 
     def test_install_and_uninstall_skills(self):
+        expected_count = len(kit.load_manifest()["skills"])
         res = kit.install_skills(self.artex)
-        self.assertEqual(len(res["installed"]), 29)
+        self.assertEqual(len(res["installed"]), expected_count)
         self.assertEqual(res["skipped"], [])
         for name in kit.load_manifest()["skills"]:
             self.assertTrue((self.artex / "skills" / name / "SKILL.md").is_file())
         state = kit.load_state(self.artex)
-        self.assertEqual(len(state["installed_skills"]), 29)
+        self.assertEqual(len(state["installed_skills"]), expected_count)
         removed, missing = kit.remove_skills(self.artex)
-        self.assertEqual(len(removed), 29)
+        self.assertEqual(len(removed), expected_count)
         self.assertTrue((self.artex / "skills" / "user-skill" / "SKILL.md").is_file())
 
     def test_conflicting_skill_skipped_then_forced(self):
@@ -278,102 +279,6 @@ class ToolScriptTests(unittest.TestCase):
         code, out = self.run_tool("wordlist_inventory", {})
         self.assertEqual(code, 0)
         self.assertTrue(out.strip())
-
-
-class C2AdapterTests(unittest.TestCase):
-    def setUp(self):
-        c2_dir = str(ROOT / "c2")
-        if c2_dir not in sys.path:
-            sys.path.insert(0, c2_dir)
-        import c2_adapter
-
-        self.mod = c2_adapter
-
-    def test_generic_http_adapter_and_audit(self):
-        calls = []
-
-        class Handler(http.server.BaseHTTPRequestHandler):
-            def do_GET(self):
-                calls.append(("GET", self.path, None))
-                body = json.dumps({"sessions": [{"id": "s1"}]}).encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def do_POST(self):
-                length = int(self.headers.get("Content-Length", "0"))
-                payload = json.loads(self.rfile.read(length) or b"{}")
-                calls.append(("POST", self.path, payload))
-                body = json.dumps({"ok": True, "path": self.path, "payload": payload}).encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def log_message(self, *args):
-                pass
-
-        srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
-        t = threading.Thread(target=srv.serve_forever, daemon=True)
-        t.start()
-        with tempfile.TemporaryDirectory() as td:
-            cfg = pathlib.Path(td) / "c2.json"
-            audit = pathlib.Path(td) / "audit.jsonl"
-            cfg.write_text(
-                json.dumps(
-                    {
-                        "generic": {
-                            "kind": "generic_http",
-                            "base_url": "http://127.0.0.1:%d" % srv.server_port,
-                            "audit_log": str(audit),
-                            "endpoints": {
-                                "sessions": "/api/sessions",
-                                "execute": "/api/sessions/{session}/execute",
-                            },
-                        }
-                    }
-                ),
-                encoding="utf-8",
-            )
-            try:
-                adapter = self.mod.get_adapter(str(cfg), "generic")
-                res = adapter.perform("sessions")
-                self.assertTrue(res["ok"], res)
-                res = adapter.perform("execute", session="s1", command="whoami")
-                self.assertTrue(res["ok"], res)
-                self.assertEqual(calls[1][1], "/api/sessions/s1/execute")
-                self.assertEqual(calls[1][2]["command"], "whoami")
-                entries = [json.loads(x) for x in audit.read_text(encoding="utf-8").splitlines()]
-                self.assertEqual(len(entries), 2)
-                self.assertEqual(entries[1]["action"], "execute")
-            finally:
-                srv.shutdown()
-                srv.server_close()
-
-    def test_sliver_adapter_resource_script(self):
-        with tempfile.TemporaryDirectory() as td:
-            base = pathlib.Path(td)
-            fake = base / "sliver-client"
-            fake.write_text('#!/bin/sh\necho ARGS:$*\ncat "$2"\n', encoding="utf-8")
-            fake.chmod(0o755)
-            cfg = base / "c2.json"
-            audit = base / "audit.jsonl"
-            cfg.write_text(
-                json.dumps({"sliver": {"kind": "sliver", "client_bin": str(fake), "audit_log": str(audit)}}),
-                encoding="utf-8",
-            )
-            adapter = self.mod.get_adapter(str(cfg), "sliver")
-            res = adapter.perform("execute", session="sess1", command="whoami")
-            self.assertTrue(res["ok"], res)
-            stdout = res["result"]["stdout"]
-            self.assertIn("use sess1", stdout)
-            self.assertIn("execute whoami", stdout)
-            self.assertTrue(audit.is_file())
-            bad = adapter.perform("execute", session="sess1\nmalicious", command="whoami")
-            self.assertFalse(bad["ok"])
 
 
 if __name__ == "__main__":

@@ -41,12 +41,5 @@
     "command": "/usr/local/bin/frida-mcp",
     "args": [],
     "memory_mib": 2048
-  },
-  "c2-adapters": {
-    "image": "artex-c2-adapters:local",
-    "command": "/usr/local/bin/python3",
-    "args": ["/opt/artex-c2/c2_mcp_server.py"],
-    "env": {"ARTEX_C2_CONFIG": "/opt/artex-c2/c2-config.json"},
-    "memory_mib": 1024
   }
 }
